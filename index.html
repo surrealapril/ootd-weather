@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘 뭐 입지</title>
+<meta name="claude:search" content="기온과 날씨에 따라 무엇을 입을지 보여 주는 귀여운 3D 옷차림 도우미. 세계 어느 도시든 검색하면 그곳의 현재 기온·체감 온도·날씨·미세먼지에 맞춰 옷을 입혀요. 기온 슬라이더와 계절·날씨(맑음, 흐림, 바람, 비, 장마, 눈, 미세먼지)를 고르면 둥근 섬 위의 캐릭터가 모자, 목도리, 귀도리, 코트, 롱패딩, 숏패딩, 레인코트, 장화, 우산 등으로 옷을 갈아입고 비·눈·구름이 3D로 내려요. 어른·아이, 여성·남성·중성 캐릭터와 옷 색을 고를 수 있는 기온별 옷차림 표이자 옷 입히기 놀이.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and playful: a cute dress-up toy you check before going out
+   IDEA a clay toy diorama: a round island with a figure, its tree and its own weather
+   PICTURE live 3D scene: the character dressed for the temperature, seasonal tree, falling rain, snow, wind and clouds
+   COLOUR the chosen weather's sky tints the whole page; white cards; coral accent #ff6b57; temperature gradient on the slider
+   TYPE Jua (round display) + Gowun Dodum (text)
+   LAYOUT laptop: sticky diorama left, control cards right, table and catalogue below; phone: title, sticky diorama, cards */
+:root{color-scheme:light dark;--sky:#8fd3ff;--bg:light-dark(color-mix(in srgb,var(--sky) 34%,#ffffff),color-mix(in srgb,var(--sky) 15%,#0e141c));--card:light-dark(#ffffff,#19212d);--ink:light-dark(#1f2a35,#eef3f8);--mut:light-dark(#536271,#a9b6c3);--line:light-dark(#e2e8ef,#2b3646);--chip:light-dark(#f2f5f8,#222c3a);--acc:#ff6b57}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Gowun Dodum',system-ui,sans-serif;overflow-x:clip;transition:background-color .6s}
+h1,h2,h3,.num,.badge b{font-family:'Jua','Gowun Dodum',system-ui,sans-serif;font-weight:400}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header{padding:20px 0 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut)}
+.play{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.stage{position:sticky;top:16px;height:min(84svh,760px);min-height:380px;border-radius:30px;overflow:hidden;background:var(--sky);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.badge{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.88);color:#1f2a35;border-radius:20px;padding:6px 14px 8px;display:flex;gap:10px;align-items:baseline;pointer-events:none}
+.badge b{font-size:36px;line-height:1}
+.badge span{font-size:15px}
+.hint{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font-size:13px;color:#1f2a35;pointer-events:none}
+.hint span{background:rgba(255,255,255,.7);padding:3px 10px;border-radius:99px}
+.load{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px;color:#1f2a35}
+.panel{display:grid;gap:14px;padding-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.card h2{font-size:21px;line-height:1.1;margin:0 0 10px}
+.card h2+.seg,.card h2+.wx{margin-bottom:16px}
+.read{display:flex;align-items:center;gap:14px}
+.num{font-size:clamp(56px,7vw,72px);line-height:.9;white-space:nowrap}
+.num small{font-size:.45em;margin-left:2px}
+.read b{display:block;font-size:19px}
+.read span{color:var(--mut);font-size:14px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:99px;margin:18px 0 6px;background:linear-gradient(90deg,#4b77f0,#74c6f4 24%,#bfe8a0 46%,#ffe07a 64%,#ff9a5c 84%,#ff5548)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:5px solid #1f2a35;box-shadow:0 2px 0 rgba(0,0,0,.15);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid #1f2a35;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.tip{margin:12px 0 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--chip);cursor:pointer;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.wx{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.wx button{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:16px;border:1.5px solid var(--line);background:var(--chip);cursor:pointer;font-size:15px;min-height:64px}
+.wx button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.row>span{width:4.5em;color:var(--mut);font-size:15px}
+.row:last-child{margin-bottom:0}
+.sws{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.head h2{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 8px;border-radius:99px;border:1.5px solid var(--line);background:var(--chip);cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(0,0,0,.18);flex:none}
+.pal{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.pal p{margin:0 0 10px;font-size:15px}
+.pal p small{color:var(--mut);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.band{padding-top:clamp(28px,4vw,56px)}
+.band h2{font-size:clamp(28px,3.4vw,38px);line-height:1.05;margin:0 0 6px}
+.band>.wrap>p{margin:0 0 16px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:22px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:400}
+td:first-child{white-space:nowrap;font-family:'Jua',sans-serif;font-size:18px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--chip)}
+tbody tr.cur{background:color-mix(in srgb,var(--acc) 15%,var(--card))}
+tbody tr:last-child td{border-bottom:0}
+.cat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.cat h3{font-size:20px;margin:0 0 8px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 8px;text-align:left;padding:8px 10px;border-radius:16px;border:1.5px solid var(--line);background:var(--chip);cursor:pointer;min-height:56px}
+.it .dot{grid-row:span 2}
+.it b{font-weight:400;font-size:15px}
+.it small{color:var(--mut);font-size:13px;line-height:1.25}
+.it[aria-pressed=true]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+footer{padding:36px 0 44px;color:var(--mut);font-size:14px}
+footer a{color:inherit}
+.srch{display:flex;gap:8px;margin-bottom:10px}
+.srch input{flex:1;min-height:44px;font-size:16px;border-radius:14px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);padding:0 14px;font-family:inherit}
+.mode{font-size:14px;padding:4px 12px;border-radius:99px;background:var(--chip);color:var(--mut);white-space:nowrap}
+.mode.on{background:#22a06b;color:#fff}
+.res{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:4px}
+.res button{width:100%;text-align:left;min-height:44px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.res small{color:var(--mut);margin-left:6px}
+.info{margin:12px 0 0;font-size:15px}
+.info:empty{display:none}
+.info .warn{color:#c2410c}
+.info .btn{margin-top:8px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr);gap:14px}.stage{top:0;height:52svh;min-height:320px;border-radius:0 0 28px 28px;margin:0 calc(-1*max(16px,4vw));z-index:5}header{padding-top:16px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0}.stack td{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;border:0;padding:4px 14px;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;font-family:'Gowun Dodum',sans-serif}.stack tr{border-bottom:1px solid var(--line)}.badge b{font-size:30px}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>오늘 뭐 입지?</h1><p>도시를 고르면 그곳 날씨에 맞춰 3D 친구가 옷을 갈아입어요.</p></header>
+<section class="play">
+  <div class="stage" id="stage" tabindex="0" aria-label="3D 캐릭터. 좌우로 끌거나 방향키로 돌려 볼 수 있어요">
+    <canvas id="cv"></canvas>
+    <p class="load" id="load">3D 불러오는 중…</p>
+    <div class="badge"><b id="bT">15°</b><span id="bW">봄 · 맑음</span></div>
+    <p class="hint"><span>좌우로 끌어서 돌려 보기</span></p>
+  </div>
+  <div class="panel">
+    <div class="card">
+      <div class="head"><h2>위치</h2><span class="mode" id="mode">직접 고르기</span></div>
+      <form class="srch" id="locF"><input id="locQ" type="search" placeholder="도시 이름 (예: 서울, Paris)" autocomplete="off" aria-label="도시 이름"><button class="btn" type="submit">찾기</button></form>
+      <div class="chips" id="quick"></div>
+      <ul class="res" id="res"></ul>
+      <p class="info" id="info"></p>
+    </div>
+    <div class="card">
+      <div class="read"><div class="num" id="tNum">15<small>℃</small></div><div><b id="bName">쌀쌀한 날</b><span id="bRange">12~16℃</span></div></div>
+      <label for="tR" class="sr" style="position:absolute;left:-9999px">기온</label>
+      <input type="range" id="tR" min="-10" max="35" step="1" value="15">
+      <div class="ticks"><span>-10℃</span><span>0℃</span><span>10℃</span><span>20℃</span><span>35℃</span></div>
+      <p class="tip" id="tip"></p>
+    </div>
+    <div class="card">
+      <h2>계절</h2><div class="seg" id="seasons"></div>
+      <h2>날씨</h2><div class="wx" id="wx"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>오늘의 코디</h2><button class="btn" id="alt">다른 코디 보기</button></div>
+      <div class="chips" id="worn"></div>
+      <div class="pal" id="pal"></div>
+      <div class="acts"><button class="btn" id="rnd">색 랜덤으로</button><button class="btn" id="reset">처음 코디로</button></div>
+    </div>
+    <div class="card">
+      <h2>캐릭터</h2>
+      <div class="row"><span>나이</span><div class="seg" id="age"></div></div>
+      <div class="row"><span>스타일</span><div class="seg" id="sty"></div></div>
+      <div class="row"><span>하의</span><div class="seg" id="bot"></div></div>
+      <div class="row"><span>피부</span><div class="sws" id="skin"></div></div>
+      <div class="row"><span>머리색</span><div class="sws" id="hair"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+<section class="band"><div class="wrap">
+  <h2>기온별 옷차림 한눈에</h2>
+  <p>줄을 누르면 그 기온으로 바뀌어요. 지금 고른 스타일 기준이에요.</p>
+  <table class="stack" id="tbl"><thead><tr><th>기온</th><th>이런 날</th><th>코디 A</th><th>코디 B</th></tr></thead><tbody></tbody></table>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>옷 도감</h2>
+  <p>눌러서 직접 입히고 벗길 수 있어요. 기온이나 날씨를 바꾸면 추천 코디로 돌아가요.</p>
+  <div class="cat" id="cat"></div>
+</div></section>
+<footer><div class="wrap">기온 구간은 흔히 쓰는 기온별 옷차림 표를 바탕으로 한 일반적인 기준이에요. 실시간 날씨·미세먼지는 <a href="https://open-meteo.com/">Open-Meteo</a> 자료이고, 옷은 체감 온도 기준으로 골라요.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ITEMS=[
+['cap','캡모자','hat','#ff8a65','20℃ 이상 · 햇빛','햇빛을 가려 얼굴이 덜 타요'],
+['bucket','버킷햇','hat','#ffd54f','28℃ 이상','챙이 넓어 목 뒤까지 그늘이 져요'],
+['beanie','털모자','hat','#ef5350','0℃ 미만 · 눈','머리로 빠져나가는 열을 막아요'],
+['earmuff','귀도리','ear','#f8bbd0','4℃ 이하','찬바람에 귀가 시리지 않게'],
+['scarf','목도리','neck','#e53935','8℃ 이하','목만 감싸도 훨씬 따뜻해요'],
+['sunglass','선글라스','eyes','#5d4037','맑고 더운 날','강한 햇빛에서 눈을 지켜요'],
+['mask','마스크','mouth','#ffffff','미세먼지 · 한파','먼지와 찬 공기를 걸러 줘요'],
+['gloves','장갑','hands','#8d6e63','4℃ 이하 · 눈','손이 트지 않게'],
+['bag','가방','bag','#a1887f','언제나','가볍게 메는 크로스백'],
+['umbrella','우산','held','#ffca28','비 · 장마','비를 막아요'],
+['tee','반팔','top','#ffffff','23℃ 이상','시원하게 한 장'],
+['longtee','긴팔티','top','#90caf9','20~22℃','가볍게 팔까지 덮어요'],
+['shirt','셔츠','top','#e3f2fd','9~22℃','단정하고 겉옷 안에도 좋아요'],
+['sweat','맨투맨','top','#b39ddb','17~19℃','도톰한 면으로 포근하게'],
+['hoodie','후드티','top','#9e9e9e','0~16℃','모자가 달려 목까지 따뜻해요'],
+['knit','니트','top','#ffe0b2','16℃ 이하','털실이 공기를 품어 따뜻해요'],
+['dress','원피스','top','#f48fb1','23℃ 이상','한 벌로 시원하게'],
+['cardigan','가디건','mid','#c5e1a5','17~19℃','더우면 벗기 쉬운 겉옷'],
+['vest','조끼','mid','#5c6bc0','12~16℃','몸통만 따뜻하게, 팔은 가볍게'],
+['jacket','자켓','outer','#6d4c41','12~16℃','봄가을 대표 겉옷'],
+['windbreaker','바람막이','outer','#4db6ac','17~19℃ · 바람','얇지만 바람을 막아요'],
+['trench','트렌치코트','outer','#d7b98e','9~11℃','허리끈으로 바람을 막는 코트'],
+['coat','코트','outer','#455a64','0~8℃','두툼한 울 코트'],
+['shortpad','숏패딩','outer','#ffb74d','0~8℃','가볍고 움직이기 편한 패딩'],
+['longpad','롱패딩','outer','#263238','0℃ 미만','무릎 아래까지 덮는 한파용'],
+['raincoat','레인코트','outer','#ffd54f','비 · 장마','모자 달린 방수 겉옷'],
+['shorts','반바지','bottom','#7fa7d9','28℃ 이상','다리가 시원하게'],
+['pants','바지','bottom','#3f5f8f','27℃ 이하','사계절 기본 하의'],
+['skirt','치마','bottom','#f06292','언제나','추운 날엔 레깅스와 함께'],
+['leggings','레깅스(히트텍)','leg','#37474f','11℃ 이하','안에 입는 얇은 보온층'],
+['socks','양말','socks','#ffffff','사계절','땀을 흡수해요'],
+['thicksocks','두꺼운 양말','socks','#ef9a9a','4℃ 이하','발끝까지 따뜻하게'],
+['sandals','샌들','shoes','#a1887f','28℃ 이상','발이 시원하게'],
+['sneakers','운동화','shoes','#f5f5f5','5~27℃','어디든 편하게'],
+['boots','부츠','shoes','#6d4c41','8℃ 이하 · 눈','눈길에도 따뜻하게'],
+['rainboots','장화','shoes','#ef5350','비 · 장마','물웅덩이도 걱정 없이']
+].map(([k,n,s,c,t,w])=>({k,n,s,c,t,w}));
+const IT=Object.fromEntries(ITEMS.map(i=>[i.k,i]));
+const ORDER=['hat','ear','eyes','mouth','neck','top','mid','outer','hands','bag','held','bottom','leg','socks','shoes'];
+const BANDS=[
+{min:28,rep:31,n:'푹푹 찌는 날',r:'28℃ 이상',tip:'통풍 잘되는 얇은 옷에 모자와 선글라스로 햇빛을 막아요.',A:['tee','shorts','sandals','bucket','sunglass'],B:['dress','sandals','cap','bag']},
+{min:23,rep:25,n:'더운 날',r:'23~27℃',tip:'반팔에 얇은 바지나 치마. 에어컨이 센 곳엔 얇은 겉옷 하나.',A:['tee','pants','sneakers','socks','cap'],B:['tee','skirt','sneakers','socks','bag']},
+{min:20,rep:21,n:'따뜻한 날',r:'20~22℃',tip:'긴팔 한 장이면 충분해요. 아침저녁엔 살짝 쌀쌀해요.',A:['longtee','pants','sneakers','socks'],B:['shirt','skirt','sneakers','socks','bag']},
+{min:17,rep:18,n:'선선한 날',r:'17~19℃',tip:'맨투맨이나 셔츠에 가벼운 겉옷을 걸쳐요.',A:['sweat','windbreaker','pants','sneakers','socks'],B:['shirt','cardigan','skirt','sneakers','socks']},
+{min:12,rep:14,n:'쌀쌀한 날',r:'12~16℃',tip:'니트나 후드티에 자켓이나 조끼로 한 겹 더.',A:['knit','jacket','pants','sneakers','socks'],B:['hoodie','vest','pants','sneakers','socks']},
+{min:9,rep:10,n:'찬바람 부는 날',r:'9~11℃',tip:'트렌치코트처럼 바람을 막는 겉옷이 필요해요.',A:['shirt','trench','pants','sneakers','socks'],B:['knit','trench','skirt','leggings','boots','socks']},
+{min:5,rep:7,n:'추운 날',r:'5~8℃',tip:'코트와 목도리. 안에 히트텍을 입으면 든든해요.',A:['knit','coat','pants','boots','socks','scarf'],B:['sweat','shortpad','pants','sneakers','socks']},
+{min:0,rep:2,n:'많이 추운 날',r:'0~4℃',tip:'패딩에 목도리, 장갑, 귀도리로 꽁꽁 감싸요.',A:['knit','shortpad','pants','boots','thicksocks','scarf','gloves','earmuff'],B:['hoodie','coat','skirt','leggings','boots','thicksocks','scarf','gloves','beanie']},
+{min:-99,rep:-5,n:'꽁꽁 언 날',r:'0℃ 미만',tip:'롱패딩과 털모자, 두꺼운 양말까지 단단히 챙겨요.',A:['knit','longpad','pants','boots','thicksocks','scarf','gloves','beanie'],B:['hoodie','longpad','pants','boots','thicksocks','scarf','gloves','earmuff','mask']}
+];
+const SEASONS=[['spring','봄',15,'sun'],['summer','여름',30,'sun'],['fall','가을',13,'wind'],['winter','겨울',-3,'snow']];
+const WX=[['sun','맑음'],['cloud','흐림'],['wind','바람'],['rain','비'],['storm','폭우·장마'],['snow','눈'],['dust','미세먼지']];
+const WTIP={sun:'',cloud:'해가 없어 실제보다 조금 더 쌀쌀하게 느껴져요.',wind:'바람이 불면 체감 온도가 떨어져요. 날아가는 모자는 두고 가요.',rain:'우산과 젖어도 되는 장화를 챙겨요.',storm:'장마철엔 레인코트와 장화, 빨리 마르는 얇은 옷이 좋아요.',snow:'미끄럽지 않은 부츠와 장갑, 털모자를 챙겨요.',dust:'미세먼지가 많은 날엔 KF94 마스크를 써요.'};
+const SKY={sun:'#8fd3ff',cloud:'#b6c2ce',wind:'#a3dbee',rain:'#8c99a8',storm:'#5d6977',snow:'#cbd8e8',dust:'#d8c69a'};
+const PAL=[['#ffffff','흰색'],['#f3e3c3','베이지'],['#ffd54f','노랑'],['#ffab91','살구'],['#ef5350','빨강'],['#f48fb1','분홍'],['#ce93d8','보라'],['#90caf9','하늘'],['#3f5f8f','남색'],['#80cbc4','민트'],['#8d6e63','갈색'],['#37474f','먹색']];
+const SKIN=[['#ffe0c7','밝은 피부'],['#f1c09a','중간 피부'],['#c98c62','갈색 피부'],['#8d5a3b','짙은 피부']];
+const HAIR=[['#3b2a20','흑갈색'],['#6b4226','갈색'],['#c98b4a','밝은 갈색'],['#1d1d24','검정'],['#d9d2c5','은발']];
+const ICON={sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',cloud:'<path d="M7 18.5h10.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 18.5z"/>',wind:'<path d="M3 9h11.5a2.8 2.8 0 1 0-2.8-2.8M3 13h16a2.8 2.8 0 1 1-2.8 2.8M3 17h7"/>',rain:'<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.1A3.1 3.1 0 0 0 7 14.5z"/><path d="M8 17.5l-1 3M12 17.5l-1 3M16 17.5l-1 3"/>',storm:'<path d="M7 12h10.5a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.1A3.1 3.1 0 0 0 7 12z"/><path d="M6 14.5l-1.2 3M9.5 14.5l-1.2 3M13 14.5l-1.2 3M16.5 14.5l-1.2 3M8 19l-.9 2.4M12 19l-.9 2.4M15.5 19l-.9 2.4"/>',snow:'<path d="M7 13.5h10.5a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.1A3.1 3.1 0 0 0 7 13.5z"/><path d="M8 17v.01M12 17.5v.01M16 17v.01M10 20.5v.01M14 20.5v.01" stroke-width="2.8"/>',dust:'<path d="M3 8h13M6 12h15M3 16h12"/><path d="M19 8v.01M18 16v.01M3.5 12v.01" stroke-width="2.8"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+const S={loc:null,live:false,wx:null,temp:15,season:'spring',weather:'sun',age:'adult',style:'f',bottom:'auto',alt:0,skin:0,hair:0,colors:{},over:{},sel:null};
+const KEY='ootd3d-v1';
+try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of ['temp','season','weather','age','style','bottom','alt','skin','hair','colors','loc','live'])if(v[k]!=null)S[k]=v[k]}catch(e){}
+const save=()=>{try{const {over,sel,wx,...r}=S;localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}};
+const band=t=>BANDS.find(b=>t>=b.min);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function styleList(list,t){
+  const pref=S.bottom!=='auto'?S.bottom:(S.style==='f'?'auto':'pants'),warm=t>=26;
+  return list.flatMap(k=>{
+    if(pref==='pants'){if(k==='dress')return['tee',warm?'shorts':'pants'];if(k==='skirt')return[warm?'shorts':'pants']}
+    if(pref==='skirt'&&(k==='pants'||k==='shorts'))return t<12?['skirt','leggings']:['skirt'];
+    return[k];
+  });
+}
+function outfit(){
+  const t=S.temp,w=S.weather,b=band(t),m=new Map(),g=s=>m.get(s);
+  styleList(S.alt?b.B:b.A,t).forEach(k=>m.set(IT[k].s,k));
+  if(w==='rain'||w==='storm'){m.set('shoes','rainboots');m.set('held','umbrella');m.delete('eyes');if(g('hat')!=='beanie')m.delete('hat');const o=g('outer');if(t>=9&&(w==='storm'||t<23)&&(!o||['jacket','windbreaker','trench','coat'].includes(o)))m.set('outer','raincoat');if(!g('socks'))m.set('socks','socks')}
+  if(w==='wind'){const o=g('outer');if(t>=9&&t<23&&(!o||o==='jacket'||o==='trench'))m.set('outer','windbreaker');if(g('hat')==='bucket'||g('hat')==='cap')m.delete('hat');if(t<9){m.set('neck','scarf');if(!g('hat'))m.set('ear','earmuff')}}
+  if(w==='snow'){m.set('shoes','boots');m.set('hands','gloves');m.set('neck','scarf');if(!g('ear'))m.set('hat','beanie');m.delete('eyes');m.set('socks',t<5?'thicksocks':(g('socks')||'socks'))}
+  if(w==='cloud')m.delete('eyes');
+  if(w==='dust')m.set('mouth','mask');
+  if(g('outer')==='raincoat')m.delete('hat');
+  for(const [s,k] of Object.entries(S.over))k?m.set(s,k):m.delete(s);
+  if(g('top')==='dress')m.delete('bottom');
+  if(g('shoes')==='sandals'&&!('socks' in S.over))m.delete('socks');
+  return m;
+}
+const col=k=>S.colors[k]||IT[k].c;
+
+/* ---------- UI ---------- */
+const segs=(el,opts,cur,fn)=>{el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}};
+const sws=(el,list,cur,fn)=>{el.innerHTML=list.map(([c,l],i)=>`<button type="button" class="sw" style="background:${c}" aria-label="${l}" title="${l}" data-i="${i}" aria-pressed="${i===cur}"></button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(+b.dataset.i)}};
+
+function renderUI(fit){
+  const b=band(S.temp),sn=SEASONS.find(s=>s[0]===S.season),wn=WX.find(w=>w[0]===S.weather);
+  $('#tNum').innerHTML=`${S.temp}<small>℃</small>`;$('#bName').textContent=b.n;$('#bRange').textContent=b.r;
+  $('#tR').value=S.temp;$('#tip').textContent=b.tip+(WTIP[S.weather]?' '+WTIP[S.weather]:'');
+  $('#bT').textContent=S.temp+'°';$('#bW').textContent=(S.live&&S.loc?S.loc.n+' · ':'')+`${sn[1]} · ${wn[1]}`;renderLoc();
+  segs($('#seasons'),SEASONS.map(s=>[s[0],s[1]]),S.season,v=>{const s=SEASONS.find(x=>x[0]===v);set({season:v,temp:s[2],weather:s[3],live:false},true)});
+  $('#wx').innerHTML=WX.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===S.weather}">${ico(k)}<span>${l}</span></button>`).join('');
+  segs($('#age'),[['adult','어른'],['child','아이']],S.age,v=>set({age:v}));
+  segs($('#sty'),[['f','여성'],['m','남성'],['n','중성']],S.style,v=>set({style:v}));
+  segs($('#bot'),[['auto','추천대로'],['pants','바지'],['skirt','치마']],S.bottom,v=>set({bottom:v}));
+  sws($('#skin'),SKIN,S.skin,i=>set({skin:i},false,true));
+  sws($('#hair'),HAIR,S.hair,i=>set({hair:i},false,true));
+  const worn=ORDER.filter(s=>fit.has(s)).map(s=>fit.get(s));
+  if(!worn.includes(S.sel))S.sel=worn[0]||null;
+  $('#worn').innerHTML=worn.map(k=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===S.sel}"><span class="dot" style="background:${col(k)}"></span>${IT[k].n}</button>`).join('')||'<p>입은 옷이 없어요.</p>';
+  const it=S.sel&&IT[S.sel];
+  $('#pal').innerHTML=it?`<p><b>${it.n}</b> 색 고르기 <small>· ${it.w}</small></p><div class="sws" id="pc">${PAL.map(([c,l])=>`<button type="button" class="sw" style="background:${c}" aria-label="${l}" title="${l}" data-c="${c}" aria-pressed="${col(it.k)===c}"></button>`).join('')}</div>`:'';
+  $('#tbl tbody').innerHTML=BANDS.map(x=>`<tr data-t="${x.rep}" class="${x===b?'cur':''}" tabindex="0"><td data-l="기온">${x.r}</td><td data-l="이런 날">${x.n}</td><td data-l="코디 A">${styleList(x.A,x.rep).map(k=>IT[k].n).join(', ')}</td><td data-l="코디 B">${styleList(x.B,x.rep).map(k=>IT[k].n).join(', ')}</td></tr>`).join('');
+  const groups=[['머리·얼굴',['hat','ear','eyes','mouth']],['목·손·소품',['neck','hands','bag','held']],['상의',['top','mid']],['겉옷',['outer']],['하의',['bottom','leg']],['양말·신발',['socks','shoes']]];
+  $('#cat').innerHTML=groups.map(([h,sl])=>`<div class="card"><h3>${h}</h3><div class="items">${ITEMS.filter(i=>sl.includes(i.s)).map(i=>`<button type="button" class="it" data-k="${i.k}" aria-pressed="${fit.get(i.s)===i.k}"><span class="dot" style="background:${col(i.k)}"></span><b>${i.n}</b><small>${i.t}</small></button>`).join('')}</div></div>`).join('');
+}
+$('#wx').onclick=e=>{const b=e.target.closest('button');if(b)set({weather:b.dataset.v,live:false},true)};
+$('#worn').onclick=e=>{const b=e.target.closest('.chip');if(b){S.sel=b.dataset.k;renderUI(curFit)}};
+$('#pal').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&S.sel){S.colors[S.sel]=b.dataset.c;refresh(false,true)}};
+$('#cat').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const it=IT[b.dataset.k];if(curFit.get(it.s)===it.k)S.over[it.s]=null;else{S.over[it.s]=it.k;S.sel=it.k;if(it.s==='bottom'&&curFit.get('top')==='dress')S.over.top='tee'}refresh(false,true)};
+$('#tbl').onclick=e=>{const r=e.target.closest('tr[data-t]');if(r){set({temp:+r.dataset.t,live:false});$('#stage').scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})}};
+$('#tbl').onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest('tr[data-t]');if(r)set({temp:+r.dataset.t,live:false})}};
+$('#tR').oninput=e=>{const t=+e.target.value,ch=band(t)!==band(S.temp);S.temp=t;S.live=false;if(ch)S.over={};refresh(false)};
+$('#alt').onclick=()=>set({alt:S.alt?0:1});
+$('#rnd').onclick=()=>{for(const k of curFit.values())S.colors[k]=PAL[Math.floor(Math.random()*PAL.length)][0];refresh(false,true)};
+$('#reset').onclick=()=>{S.over={};S.colors={};S.alt=0;refresh(false,true)};
+
+/* ---------- live weather (Open-Meteo) ---------- */
+const CITIES=[['서울','대한민국',37.5665,126.978],['부산','대한민국',35.1796,129.0756],['제주','대한민국',33.4996,126.5312],['도쿄','일본',35.6762,139.6503],['방콕','태국',13.7563,100.5018],['런던','영국',51.5072,-0.1276],['파리','프랑스',48.8566,2.3522],['뉴욕','미국',40.7128,-74.006],['시드니','오스트레일리아',-33.8688,151.2093],['모스크바','러시아',55.7558,37.6173]];
+const WXN=Object.fromEntries(WX);
+let busy=false,lastErr='';
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+function wxKey(w){const c=w.code;
+  if([71,73,75,77,85,86].includes(c))return'snow';
+  if([65,67,82,95,96,99].includes(c)||w.pr>=7)return'storm';
+  if((c>=51&&c<=67)||(c>=80&&c<=82))return'rain';
+  if(w.wind>=30)return'wind';
+  if((w.pm10??0)>80||(w.pm25??0)>35)return'dust';
+  return c>=2?'cloud':'sun'}
+function seasonOf(lat,month,t){
+  if(Math.abs(lat)<23.5)return t>=20?'summer':'spring';
+  let m=lat<0?((month+5)%12)+1:month;
+  return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'fall':'winter'}
+function applyLive(){const w=S.wx,feel=Math.round(w.feel);
+  set({temp:Math.max(-10,Math.min(35,feel)),weather:wxKey(w),season:seasonOf(S.loc.lat,+w.time.slice(5,7),w.t),live:true},true)}
+async function loadWeather(loc,quiet){
+  S.loc=loc;lastErr='';busy=!quiet;renderLoc();
+  try{
+    const q=`latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto`;
+    const [f,a]=await Promise.all([getJSON(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation`),getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm10,pm2_5`).catch(()=>null)]);
+    const c=f.current;
+    S.wx={t:c.temperature_2m,feel:c.apparent_temperature,code:c.weather_code,wind:c.wind_speed_10m,pr:c.precipitation||0,pm10:a&&a.current?a.current.pm10:null,pm25:a&&a.current?a.current.pm2_5:null,time:String(c.time)};
+    busy=false;applyLive();
+  }catch(e){busy=false;S.live=false;S.wx=null;lastErr=(e instanceof TypeError)?'blocked':'fail';refresh(false)}
+}
+function renderLoc(){
+  const m=$('#mode');m.textContent=S.live?'실시간':'직접 고르기';m.classList.toggle('on',!!S.live);
+  const box=$('#info');box.replaceChildren();
+  if(busy){box.textContent=(S.loc?S.loc.n+' ':'')+'날씨를 불러오는 중…';return}
+  if(lastErr){box.append(el('span','warn',lastErr==='blocked'?'날씨 서버에 연결할 수 없어요. claude.ai 화면 안에서는 보안 정책 때문에 외부 날씨를 불러올 수 없어요. 내 컴퓨터에서 이 페이지 파일을 브라우저로 열면 실시간 날씨가 나와요. 지금은 직접 고른 기온·날씨로 보여 줘요.':'날씨를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));return}
+  if(S.live&&S.wx){const w=S.wx,pm=w.pm10!=null?` · 미세먼지 PM10 ${Math.round(w.pm10)}, PM2.5 ${Math.round(w.pm25)}㎍/㎥`:'';
+    box.append(el('b',null,S.loc.n+(S.loc.sub?' · '+S.loc.sub:'')),el('br'),
+      document.createTextNode(`현지 ${w.time.slice(11,16)} 기준 · 기온 ${w.t.toFixed(1)}℃ · 체감 ${Math.round(w.feel)}℃ · ${WXN[wxKey(w)]} · 바람 ${Math.round(w.wind)}km/h${pm}`),
+      el('br'),el('small',null,'체감 온도에 맞춰 옷을 골랐어요. 30분마다 새로 불러와요.'));
+    if(w.feel<-10||w.feel>35)box.append(el('br'),el('small',null,'체감 온도가 표의 범위를 넘어서 가장 가까운 구간으로 입혔어요.'));return}
+  if(S.loc&&!S.live){box.append(document.createTextNode(`직접 고른 기온·날씨로 보고 있어요.`));const b=el('button','btn','다시 '+S.loc.n+' 날씨로');b.type='button';b.onclick=()=>loadWeather(S.loc);box.append(el('br'),b)}
+}
+$('#quick').innerHTML=CITIES.map((c,i)=>`<button type="button" class="chip" data-i="${i}">${c[0]}</button>`).join('')+'<button type="button" class="chip" id="geo">현재 위치</button>';
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#res').replaceChildren();
+  if(b.id==='geo'){if(!navigator.geolocation){lastErr='fail';renderLoc();return}busy=true;renderLoc();
+    navigator.geolocation.getCurrentPosition(p=>loadWeather({n:'현재 위치',sub:'',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),()=>{busy=false;const box=$('#info');box.replaceChildren(el('span','warn','위치 권한을 받을 수 없어요. 도시 이름으로 찾아 주세요.'))});return}
+  const c=CITIES[+b.dataset.i];loadWeather({n:c[0],sub:c[1],lat:c[2],lon:c[3]})};
+$('#locF').onsubmit=async e=>{e.preventDefault();const q=$('#locQ').value.trim(),ul=$('#res');if(!q)return;ul.replaceChildren(el('li',null,'찾는 중…'));
+  try{const d=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=ko&format=json`);
+    const rs=(d.results||[]).map(r=>({r,s:(r.population||0)+(/^PPLC/.test(r.feature_code||'')?1e9:/^PPLA/.test(r.feature_code||'')?1e8:/^PPL/.test(r.feature_code||'')?0:-1e9)})).sort((a,b)=>b.s-a.s).slice(0,6).map(x=>x.r);
+    ul.replaceChildren();if(!rs.length){ul.append(el('li',null,'찾는 곳이 없어요. 다른 이름(영어 이름도 돼요)으로 찾아보세요.'));return}
+    rs.forEach(r=>{const li=el('li'),b=el('button',null,r.name);b.type='button';b.append(el('small',null,[r.admin1,r.country].filter(Boolean).join(', ')));b.onclick=()=>{ul.replaceChildren();$('#locQ').value='';loadWeather({n:r.name,sub:r.country||'',lat:r.latitude,lon:r.longitude})};li.append(b);ul.append(li)});
+  }catch(err){ul.replaceChildren(el('li','warn',err instanceof TypeError?'claude.ai 화면 안에서는 도시를 찾을 수 없어요. 내 컴퓨터에서 파일로 열어 주세요.':'찾지 못했어요. 잠시 뒤 다시 시도해 주세요.'))}};
+setInterval(()=>{if(S.live&&S.loc&&!document.hidden)loadWeather(S.loc,true)},30*60*1000);
+
+/* ---------- 3D ---------- */
+let curFit=outfit(),sig='',ready=false,G3=null;
+function set(p,world,keep){Object.assign(S,p);if(!keep)S.over={};refresh(!!world,true)}
+function refresh(world,force){
+  curFit=outfit();renderUI(curFit);save();
+  document.documentElement.style.setProperty('--sky',SKY[S.weather]);
+  if(!ready)return;
+  if(world)G3.buildWorld();
+  const s=JSON.stringify([...curFit,S.age,S.style,S.skin,S.hair,S.colors,S.temp>=23]);
+  if(force||s!==sig){sig=s;G3.buildChar(curFit)}
+}
+
+function start3D(){
+  const T3=THREE,stage=$('#stage'),cv=$('#cv');
+  let R;
+  try{R=new T3.WebGLRenderer({canvas:cv,antialias:true})}catch(e){$('#load').textContent='이 브라우저에서는 3D를 그릴 수 없어요.';return}
+  R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
+  const scene=new T3.Scene(),cam=new T3.PerspectiveCamera(35,1,.1,120);
+  const hemi=new T3.HemisphereLight(0xffffff,0x8a7a6a,.85);scene.add(hemi);
+  const sun=new T3.DirectionalLight(0xffffff,1);sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-4.5,right:4.5,top:5,bottom:-4,near:1,far:30});sun.shadow.bias=-.0008;scene.add(sun);
+  const world=new T3.Group(),sky=new T3.Group(),root=new T3.Group(),charG=new T3.Group();
+  scene.add(world,sky,root);root.add(charG);
+  let refs={eyes:[]},wr={},fx=[],t=0,rotY=-.35,vel=0,pop=1,lightBase=.85;
+
+  const cap=(r,h,s=20)=>new T3.CapsuleGeometry(r,Math.max(.01,h-2*r),8,s);
+  const capL=(r,l)=>new T3.CapsuleGeometry(r,l,10,24);
+  const sph=(r,w=24,h=16)=>new T3.SphereGeometry(r,w,h);
+  const cyl=(a,b,h,s=20,open=false)=>new T3.CylinderGeometry(a,b,h,s,1,open);
+  const tor=(R,tb,arc,s)=>new T3.TorusGeometry(R,tb,8,s||28,arc||Math.PI*2);
+  const box=(x,y,z)=>new T3.BoxGeometry(x,y,z);
+  const M=(c,o={})=>new T3.MeshStandardMaterial({color:c,roughness:o.r??.78,metalness:o.m??0,side:o.ds?T3.DoubleSide:T3.FrontSide,flatShading:!!o.flat,transparent:o.op!=null,opacity:o.op??1,emissive:o.e??0});
+  const dk=(c,f=.82)=>'#'+new T3.Color(c).multiplyScalar(f).getHexString();
+  const lt=(c,f=.5)=>'#'+new T3.Color(c).lerp(new T3.Color('#ffffff'),f).getHexString();
+  const lum=c=>{const k=new T3.Color(c);return k.r*.3+k.g*.59+k.b*.11};
+  const add=(par,geo,c,p,r,s)=>{const m=new T3.Mesh(geo,c&&c.isMaterial?c:M(c));if(p)m.position.set(p[0],p[1],p[2]);if(r)m.rotation.set(r[0],r[1],r[2]);if(s)m.scale.set(s[0],s[1],s[2]);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+  const clear=g=>{g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})});while(g.children.length)g.remove(g.children[0])};
+  const H2=Math.PI/2;
+
+  function buildChar(fit){
+    clear(charG);refs={eyes:[]};
+    const A=S.age==='adult',st=S.style,on=s=>fit.get(s);
+    const d=A?{legH:1,legR:.17,legX:.19,tH:1.05,tR:st==='m'?.46:st==='f'?.41:.44,hR:.62,aL:.86,aR:.12}:{legH:.62,legR:.155,legX:.17,tH:.8,tR:.4,hR:.64,aL:.62,aR:.11};
+    const hip=d.legH,top=hip+d.tH,tLen=Math.max(.02,d.tH-2*d.tR),tC=hip+d.tH/2,ycB=hip+d.tR,ycT=top-d.tR;
+    const rAt=(Rr,y)=>y<ycB?Math.sqrt(Math.max(.0001,Rr*Rr-(ycB-y)**2)):y>ycT?Math.sqrt(Math.max(.0001,Rr*Rr-(y-ycT)**2)):Rr;
+    const fz=(o,y)=>rAt(d.tR+o,y)+.006;
+    const skin=SKIN[S.skin][0],hc=HAIR[S.hair][0];
+    const outer=on('outer'),pad=outer==='shortpad'||outer==='longpad';
+    const off=pad?.14:outer?.1:on('mid')?.07:on('top')?.035:0;
+    const T=new T3.Group();T.scale.z=.85;charG.add(T);
+    add(T,cap(d.tR,d.tH),skin,[0,tC,0]);
+    const shoes=on('shoes');
+    const legs=[-1,1].map(sx=>{const g=new T3.Group();g.position.x=sx*d.legX;charG.add(g);add(g,cap(d.legR,hip),skin,[0,hip/2+.06,0]);add(g,cap(.11,.34),skin,[0,.08,.07],[H2,0,0],[1,1,.6]);return g});
+    const sh=hip+d.tH*.8,ax=d.tR*.88,spread=.3+off*.9,umb=on('held')==='umbrella';
+    const arms=[-1,1].map(sx=>{const g=new T3.Group();g.position.set(sx*ax,sh,0);g.rotation.z=sx*spread;if(umb&&sx<0)g.rotation.set(-1,0,-.22);charG.add(g);add(g,cap(d.aR,d.aL),skin,[0,-d.aL/2+.02,0]);add(g,sph(d.aR*1.3,14,10),skin,[0,-d.aL+.04,0]);return g});
+    // head
+    const hR=d.hR,H=new T3.Group();H.position.y=top+hR*.7;charG.add(H);refs.head=H;
+    add(H,sph(hR,32,24),skin);
+    [-1,1].forEach(sx=>{
+      add(H,sph(hR*.19,12,8),skin,[sx*hR*.97,-.06*hR,0]);
+      const e=add(H,sph(hR*.13,16,12),'#2b2220',[sx*.33*hR,-.1*hR,.96*hR],null,[1,1.3,.7]);refs.eyes.push(e);
+      {const er=hR*.13;add(e,sph(er*.36,8,6),M('#ffffff',{e:0x666666}),[er*.3,er*.38,er*.8])}
+      add(H,sph(hR*.13,14,10),'#ff9aa2',[sx*.55*hR,-.29*hR,.77*hR],[0,sx*.6,0],[1,.6,.35]);
+    });
+    add(H,tor(hR*.085,hR*.022,Math.PI,12),'#a0463c',[0,-.27*hR,.958*hR],[-.25,0,Math.PI]);
+    // hair
+    const HG=new T3.Group();H.add(HG);refs.hair=HG;const hm=M(hc,{r:.6});
+    add(HG,new T3.SphereGeometry(hR*1.06,32,16,0,Math.PI*2,0,Math.PI*.56),hm,null,[-.5,0,0]);
+    [-.32,0,.32].forEach(x=>add(HG,sph(hR*.22,14,10),hm,[x*hR,.44*hR,.82*hR],[0,0,-x],[1.25,.65,.55]));
+    if(st==='f'&&A){add(HG,cap(hR*.6,hR*1.6),hm,[0,-.45*hR,-.42*hR],null,[1.2,1,.6]);[-1,1].forEach(sx=>add(HG,cap(hR*.17,hR*1.05),hm,[sx*.9*hR,-.42*hR,.05],[0,0,sx*.08]))}
+    else if(st==='f'){[-1,1].forEach(sx=>{add(HG,sph(hR*.3,16,12),hm,[sx*1.08*hR,-.05*hR,-.25*hR]);add(HG,tor(hR*.12,hR*.04),'#ff6b81',[sx*.9*hR,.02*hR,-.22*hR],[0,H2,0])})}
+    else if(st==='m'){add(HG,sph(hR*.18,12,8),hm,[.1*hR,1.02*hR,.15*hR],null,[1,.8,1])}
+    else{[-1,1].forEach(sx=>add(HG,cap(hR*.28,hR*.85),hm,[sx*.82*hR,-.3*hR,-.1*hR]));add(HG,new T3.SphereGeometry(hR*1.07,24,12,Math.PI,Math.PI,Math.PI*.3,Math.PI*.42),M(hc,{r:.6,ds:true}))}
+    // head items
+    const hat=on('hat');
+    if(hat){const k=col(hat),g=new T3.Group();H.add(g);
+      if(hat==='beanie'){g.rotation.x=-.25;add(g,new T3.SphereGeometry(hR*1.12,32,16,0,Math.PI*2,0,H2),M(k,{r:.95}));add(g,tor(hR*1.1,hR*.11),dk(k,.85),[0,.02,0],[H2,0,0]);add(g,sph(hR*.2,14,10),M(lt(k,.75),{r:1}),[0,hR*1.17,0])}
+      if(hat==='cap'){g.rotation.x=-.15;add(g,new T3.SphereGeometry(hR*1.08,32,16,0,Math.PI*2,0,H2),k);add(g,cyl(hR*.85,hR*.85,.035,24,false),k,[0,.1*hR,.38*hR]).geometry=new T3.CylinderGeometry(hR*.85,hR*.85,.035,24,1,false,-H2,Math.PI);add(g,sph(.05,8,6),dk(k),[0,hR*1.08,0])}
+      if(hat==='bucket'){g.rotation.x=-.1;add(g,cyl(hR*.82,hR*.98,hR*.62,28),k,[0,.52*hR,0]);add(g,cyl(hR*1.5,hR*1.5,.04,32),k,[0,.24*hR,0]);add(g,tor(hR*.97,.035),'#ffffff',[0,.3*hR,0],[H2,0,0])}
+    }
+    if(on('ear')){const k=col('earmuff');add(H,tor(hR*1.13,.045,Math.PI,24),dk(k,.75));[-1,1].forEach(sx=>add(H,sph(hR*.26,16,12),M(k,{r:1}),[sx*1.08*hR,-.02,0],null,[.6,1,1]))}
+    if(outer==='raincoat'){const g=new T3.Group();g.rotation.x=-.45;H.add(g);add(g,new T3.SphereGeometry(hR*1.16,32,16,0,Math.PI*2,0,Math.PI*.6),M(col('raincoat'),{r:.28,ds:true}))}
+    if(on('eyes')){const k=col('sunglass'),ln=M('#1c2330',{r:.15,m:.3});[-1,1].forEach(sx=>{add(H,cyl(hR*.19,hR*.19,.03,20),ln,[sx*.33*hR,-.1*hR,1.0*hR],[H2,0,0]);add(H,tor(hR*.19,.022,null,20),k,[sx*.33*hR,-.1*hR,1.01*hR])});add(H,box(hR*.18,.025,.025),k,[0,0,1.02*hR])}
+    if(on('mouth'))add(H,new T3.SphereGeometry(hR*1.04,24,12,H2-.75,1.5,Math.PI*.55,Math.PI*.27),M(col('mask'),{ds:true,r:.9}));
+    // tops
+    const shell=(k,o,mo)=>add(T,capL(d.tR+o,tLen),M(col(k),mo),[0,tC,0]);
+    const sl=(k,o,frac,x={})=>arms.forEach(g=>{const c=col(k),m=M(c,x.m),len=d.aL*frac;add(g,cyl(d.aR+o,d.aR+o*1.15,len,14),m,[0,-len/2+.02,0]);add(g,sph(d.aR+o,14,10),m);if(x.cuff)add(g,tor(d.aR+o*1.15,.028,null,16),dk(c,.86),[0,-len+.03,0],[H2,0,0]);if(x.puff)for(let j=1;j<4;j++)add(g,tor(d.aR+o+.004,.03,null,16),dk(c,.9),[0,-len*j/4,0],[H2,0,0])});
+    const ring=(o,y,tb,c)=>add(T,tor(rAt(d.tR+o,y)+.004,tb,null,32),c,[0,y,0],[H2,0,0]);
+    const btn=(o,ys,c,x=0)=>ys.forEach(y=>add(T,sph(.032,8,6),c,[x,y,fz(o,y)]));
+    const hem=(k,o,toY,mo={},flare=.1,rings=false)=>{const c=col(k),y0=hip+.26,r0=rAt(d.tR+o,y0),rb=r0+flare,h=y0-toY;add(T,cyl(r0,rb,h,28,true),M(c,{...mo,ds:true}),[0,y0-h/2,0]);add(T,tor(rb,.032,null,32),dk(c,.88),[0,toY,0],[H2,0,0]);if(rings)for(let y=toY+.22;y<y0-.05;y+=.22)add(T,tor(r0+flare*(y0-y)/h+.004,.034,null,32),dk(c,.9),[0,y,0],[H2,0,0])};
+    const hood=(k,o)=>add(T,sph(.3,18,12),col(k),[0,top-.04,-(rAt(d.tR+o,top-.1)*.72)],null,[1.15,.85,.75]);
+    const lapel=(k,o)=>[-1,1].forEach(sx=>add(T,box(.13,.42,.03),dk(col(k),.84),[sx*.13,top-.36,fz(o,top-.36)],[-.12,0,-sx*.35]));
+    const zip=(o,y1,y2,c)=>add(T,box(.028,y2-y1,.02),c,[0,(y1+y2)/2,rAt(d.tR+o,(y1+y2)/2)+.006]);
+    const tk=on('top');
+    if(tk){const c=col(tk),o=.035;
+      if(tk==='knit')shell(tk,o,{r:1});else shell(tk,o);
+      const full=tk!=='tee'&&tk!=='dress';sl(tk,.03,full?.95:.38,{cuff:full,m:tk==='knit'?{r:1}:{}});
+      if(tk==='tee')add(T,sph(.075,12,8),lum(c)>.85?'#ff8a80':'#ffffff',[.1,hip+d.tH*.58,fz(o,hip+d.tH*.58)],null,[1,1,.35]);
+      if(tk==='longtee')[.34,.5,.66].forEach(f=>ring(o,hip+d.tH*f,.022,lum(c)>.8?'#5c8fd6':'#ffffff'));
+      if(tk==='shirt'){[-1,1].forEach(sx=>add(T,box(.2,.11,.035),lt(c,.3),[sx*.1,top-.1,fz(o,top-.1)],[-.3,0,sx*.55]));btn(o,[top-.26,top-.42,top-.58],lum(c)>.8?'#9aa7b4':'#ffffff')}
+      if(tk==='sweat'){ring(o,top-.07,.035,dk(c,.86));ring(o,hip+.06,.03,dk(c,.86))}
+      if(tk==='hoodie'){hood(tk,o);const y=hip+.25;add(T,box(.46,.2,.06),dk(c,.9),[0,y,fz(o,y)-.01]);[-1,1].forEach(sx=>add(T,cyl(.012,.012,.22,6),'#ffffff',[sx*.08,top-.3,fz(o,top-.3)+.01]))}
+      if(tk==='knit'){add(T,cyl(.2,.24,.22,20),M(c,{r:1}),[0,top-.03,0]);[-.13,0,.13].forEach(x=>add(T,cap(.032,d.tH*.5,8),M(dk(c,.9),{r:1}),[x,tC,fz(o,tC)-.012]))}
+      if(tk==='dress'){const y0=hip+.3,rt=rAt(d.tR+o,y0)+.01,h=d.legH*.6;add(T,cyl(rt,rt+.32,h,16,true),M(c,{ds:true,flat:true}),[0,y0-h/2,0]);ring(o,hip+.42,.035,'#ffffff');add(T,sph(.06,10,8),'#ffffff',[.18,hip+.42,fz(o,hip+.42)])}
+    }
+    const mk=on('mid');
+    if(mk){const c=col(mk);
+      if(mk==='cardigan'){shell(mk,.065,{r:.95});sl(mk,.05,.95,{cuff:true});add(T,box(.06,d.tH*.72,.03),dk(c,.85),[0,tC-.04,fz(.065,tC)]);btn(.07,[hip+.2,hip+.4,hip+.6,hip+.8],'#ffffff')}
+      if(mk==='vest'){shell(mk,.08,{r:.55});for(let y=hip+.12;y<top-.12;y+=.2)ring(.08,y,.03,dk(c,.88));zip(.08,hip+.05,top-.1,'#d0d4d9')}
+    }
+    if(outer){const c=col(outer);
+      if(outer==='jacket'){shell(outer,.1);sl(outer,.075,.97,{cuff:true});lapel(outer,.1);btn(.1,[hip+.28,hip+.46],dk(c,.6));[-1,1].forEach(sx=>add(T,box(.2,.045,.03),dk(c,.84),[sx*.22,hip+.22,fz(.1,hip+.22)]))}
+      if(outer==='windbreaker'){shell(outer,.1,{r:.35});sl(outer,.075,.97,{cuff:true,m:{r:.35}});zip(.1,hip,top-.05,'#ffffff');ring(.1,hip+d.tH*.62,.03,'#ffffff');hood(outer,.1)}
+      if(outer==='trench'){shell(outer,.1);hem(outer,.1,d.legH*.42);sl(outer,.075,.97,{cuff:true});lapel(outer,.1);ring(.1,hip+.38,.04,dk(c,.78));add(T,box(.1,.08,.03),'#5d4037',[0,hip+.38,fz(.1,hip+.38)+.03]);[-1,1].forEach(sx=>btn(.1,[hip+.55,hip+.72],dk(c,.55),sx*.12))}
+      if(outer==='coat'){shell(outer,.1,{r:.95});hem(outer,.1,d.legH*.45,{r:.95},.08);sl(outer,.075,.97,{cuff:true});ring(.1,top-.08,.05,dk(c,.85));btn(.1,[hip+.1,hip+.32,hip+.54,hip+.76],lt(c,.5))}
+      if(pad){shell(outer,.14,{r:.5});for(let y=hip+.1;y<top-.12;y+=.2)ring(.14,y,.035,dk(c,.88));sl(outer,.1,.97,{puff:true,cuff:true,m:{r:.5}});hood(outer,.14);add(T,tor(rAt(d.tR+.14,top-.04)*.92,.085,null,24),M('#f3ece0',{r:1}),[0,top-.04,0],[H2,0,0]);
+        if(outer==='longpad'){hem(outer,.14,.28,{r:.5},.14,true);zip(.14,.3,top-.1,'#c8cdd3')}else zip(.14,hip-.05,top-.1,'#c8cdd3')}
+      if(outer==='raincoat'){shell(outer,.1,{r:.28});hem(outer,.1,d.legH*.4,{r:.28},.12);sl(outer,.075,.97,{cuff:true,m:{r:.28}});btn(.1,[hip+.2,hip+.42,hip+.64],'#ffffff')}
+    }
+    // bottoms
+    const bk=on('bottom'),seat=(o,c)=>add(T,new T3.SphereGeometry(d.tR+o,24,12,0,Math.PI*2,H2,H2),c,[0,ycB,0]);
+    const legShell=(o,y1,y2,c)=>legs.forEach(g=>{add(g,cyl(d.legR+o,d.legR+o*1.2,y2-y1,16),c,[0,(y1+y2)/2,0]);add(g,tor(d.legR+o*1.2,.022,null,16),dk(c,.86),[0,y1+.01,0],[H2,0,0])});
+    const bootTop=shoes==='boots'?.46:shoes==='rainboots'?.56:.17;
+    if(on('leg')){const c=col('leggings');seat(.02,c);legs.forEach(g=>add(g,cyl(d.legR+.014,d.legR+.014,hip-.1,14),c,[0,(hip+.12)/2+.02,0]))}
+    if(bk==='pants'){const c=col(bk);seat(.04,c);legShell(.045,bootTop,hip+.02,c)}
+    if(bk==='shorts'){const c=col(bk);seat(.045,c);legShell(.07,hip-hip*.38,hip+.02,c)}
+    if(bk==='skirt'){const c=col(bk),y0=hip+.22,rt=rAt(d.tR+.045,y0)+.01,h=d.legH*.52;add(T,cyl(rt,rt+.3,h,14,true),M(c,{ds:true,flat:true}),[0,y0-h/2,0]);add(T,tor(rt,.03,null,28),dk(c,.85),[0,y0,0],[H2,0,0])}
+    // socks & shoes
+    const sk=on('socks');
+    if(sk){const c=col(sk),h=sk==='thicksocks'?.28:.15;legs.forEach(g=>{add(g,cyl(d.legR+.018,d.legR+.018,h,14),M(c,{r:1}),[0,.12+h/2,0]);if(sk==='thicksocks')add(g,tor(d.legR+.02,.025,null,16),dk(c,.85),[0,.12+h-.03,0],[H2,0,0])})}
+    if(shoes){const c=col(shoes);legs.forEach(g=>{
+      if(shoes==='sandals'){add(g,cap(.14,.4),dk(c,.8),[0,.025,.07],[H2,0,0],[1,1,.18]);[.02,.15].forEach(z=>add(g,tor(.115,.026,Math.PI,12),c,[0,.04,z]))}
+      if(shoes==='sneakers'){add(g,cap(.15,.42),'#ffffff',[0,.05,.075],[H2,0,0],[1.05,1,.33]);add(g,cap(.135,.38),c,[0,.1,.065],[H2,0,0],[1,1,.62]);add(g,box(.08,.02,.1),lum(c)>.8?'#ff8a65':'#ffffff',[0,.17,.12])}
+      if(shoes==='boots'||shoes==='rainboots'){const gl=shoes==='rainboots',m=M(c,{r:gl?.25:.7}),h=gl?.52:.42;add(g,cap(.15,.42),m,[0,.09,.075],[H2,0,0],[1,1,.6]);add(g,cyl(d.legR+.05,d.legR+.065,h,16),m,[0,.07+h/2,0]);add(g,tor(d.legR+.065,.045,null,16),gl?lt(c,.4):M('#f3ece0',{r:1}),[0,.07+h,0],[H2,0,0])}
+    })}
+    // neck, hands, bag
+    if(on('neck')){const c=col('scarf'),y=top-.08,rs=Math.max(.3,rAt(d.tR+off,y)+.03);add(T,tor(rs,.11,null,24),M(c,{r:1}),[0,y,0],[H2,0,0]);const tl=new T3.Group();tl.position.set(.13,y-.04,rs+.06);T.add(tl);add(tl,box(.2,.5,.07),M(c,{r:1}),[0,-.25,0]);[-.32,-.42].forEach(yy=>add(tl,box(.205,.045,.075),'#ffffff',[0,yy,0]));refs.tail=tl}
+    if(on('hands')){const c=col('gloves');arms.forEach(g=>{add(g,sph(d.aR*1.6,16,12),M(c,{r:.95}),[0,-d.aL+.02,0],null,[1,1.15,.85]);add(g,tor(d.aR*1.3,.04,null,16),lt(c,.5),[0,-d.aL+.2,0],[H2,0,0])})}
+    if(on('bag')){const c=col('bag'),Rb=d.tR+off+.06,g1=new T3.Group(),g2=new T3.Group();g1.position.y=tC;g1.rotation.y=.7;g2.rotation.z=.75;T.add(g1);g1.add(g2);add(g2,tor(Rb,.022,null,40),dk(c,.75),null,[H2,0,0]);const bg=new T3.Group();bg.position.set(-Rb-.06,0,0);bg.rotation.z=-.75;g2.add(bg);add(bg,box(.13,.28,.34),c);add(bg,box(.14,.13,.35),dk(c,.85),[0,.08,0]);add(bg,sph(.03,8,6),'#ffd54f',[-.075,.04,0])}
+    if(umb){const g=arms[0];g.updateMatrix();const hp=new T3.Vector3(0,-d.aL+.04,0).applyMatrix4(g.matrix);const len=H.position.y+hR+.45-hp.y,U=new T3.Group(),c=col('umbrella'),rr=A?1.25:1.05;
+      U.position.copy(hp);U.rotation.set(-Math.atan2(hp.z,len),0,-Math.atan2(-.05-hp.x,len));charG.add(U);
+      add(U,cyl(.025,.025,len,8),'#6d5d4b',[0,len/2,0]);add(U,tor(.07,.022,Math.PI,10),'#6d5d4b',[.07,0,0],[0,0,Math.PI]);
+      const CG=new T3.Group();CG.position.y=len;U.add(CG);for(let i=0;i<8;i++)add(CG,new T3.SphereGeometry(rr,3,6,i*Math.PI/4,Math.PI/4,0,Math.PI*.42),M(i%2?lt(c,.65):c,{ds:true,r:.45}),[0,-rr*.5,0],null,[1,.5,1]);
+      add(CG,cyl(.02,.03,.18,8),'#6d5d4b',[0,.09,0]);refs.umb={x:hp.x,top:hp.y+len,r:rr}}
+    pop=0;
+  }
+
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
+  function spot(){for(let i=0;i<50;i++){const a=rnd()*Math.PI*2,r=1.15+rnd()*1.95,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>.8&&Math.abs(x)<1.5)continue;if(Math.hypot(x+2.15,z+1.25)<.85||Math.hypot(x-2.25,z+.9)<.75||Math.hypot(x-2.3,z-.55)<.6)continue;return[x,z]}return[2.9,-.3]}
+  function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T3.CanvasTexture(c)}
+
+  function buildWorld(){
+    clear(world);clear(sky);fx=[];seed=7;
+    const w=S.weather,se=S.season,snowy=w==='snow',wet=w==='rain'||w==='storm',skyC=SKY[w];
+    scene.background=new T3.Color(skyC);
+    const fog={dust:[4,17],storm:[8,26],rain:[10,32],snow:[10,34]}[w]||[22,70];scene.fog=new T3.Fog(skyC,fog[0],fog[1]);
+    const L={sun:[.9,.68],cloud:[.5,.72],wind:[.82,.68],rain:[.45,.66],storm:[.36,.58],snow:[.5,.72],dust:[.5,.66]}[w];
+    sun.intensity=L[0];hemi.intensity=lightBase=L[1];
+    let grass=snowy?'#f3f7fb':{spring:'#9fd36a',summer:'#5fbf4a',fall:'#d8b25c',winter:'#c2c79a'}[se];if(wet)grass=dk(grass,.85);
+    add(world,cyl(3.3,2.6,.8,48),'#a87b54',[0,-.5,0]);const gr=add(world,cyl(3.34,3.34,.18,48),grass,[0,-.09,0]);gr.castShadow=false;
+    // tree
+    const tree=new T3.Group();tree.position.set(-2.15,0,-1.25);world.add(tree);wr.tree=tree;
+    add(tree,cyl(.13,.2,1.4,10),'#8a5a3b',[0,.7,0]);
+    const leaf={spring:['#ffc1d6','#ffa6c4','#ffffff'],summer:['#58b947','#47a23b','#6ccc52'],fall:['#ff9b42','#e8572e','#ffc24a'],winter:[]}[se];
+    if(leaf.length){[[0,1.75,0,.72],[.5,1.45,.25,.5],[-.5,1.5,.15,.52],[.05,2.25,-.05,.52]].forEach((p,i)=>{add(tree,sph(p[3],20,14),M(leaf[i%leaf.length],{r:.9}),[p[0],p[1],p[2]]);if(snowy)add(tree,sph(p[3]*.8,16,10),'#ffffff',[p[0],p[1]+p[3]*.45,p[2]],null,[1,.45,1])})}
+    else{[[-.5,.5],[.45,-.45],[0,.15]].forEach(([z,x],i)=>add(tree,cyl(.035,.06,.8,6),'#8a5a3b',[x*.5,1.55+i*.15,z*.2],[0,0,x]));if(snowy)add(tree,sph(.2,12,8),'#ffffff',[0,1.45,0],null,[1,.4,1])}
+    const bushC=snowy?'#ffffff':{spring:'#7cc35a',summer:'#3f9e3a',fall:'#e8813a',winter:'#8d9a6e'}[se];
+    add(world,sph(.45,18,12),bushC,[2.25,.25,-.9]);add(world,sph(.33,16,10),bushC,[2.65,.2,-.55]);
+    if(se==='spring'&&!snowy)for(let i=0;i<14;i++){const[x,z]=spot();add(world,cyl(.015,.015,.22,5),'#4f9a3a',[x,.11,z]);add(world,sph(.065,10,8),['#ff7aa2','#ffd54f','#ffffff','#b388ff'][i%4],[x,.24,z])}
+    if(se==='summer'&&!snowy)for(let i=0;i<14;i++){const[x,z]=spot();for(let j=0;j<3;j++)add(world,new T3.ConeGeometry(.05,.24,5),'#3f9e3a',[x+j*.06-.06,.1,z],[0,0,(j-1)*.35])}
+    if(se==='fall'&&!snowy)for(let i=0;i<18;i++){const[x,z]=spot();add(world,cyl(.09,.09,.012,10),['#e8572e','#ff9b42','#c0392b','#f4b400'][i%4],[x,.012,z],[0,rnd()*3,0],[1.6,1,1])}
+    if(snowy){for(let i=0;i<7;i++){const[x,z]=spot();add(world,sph(.3,14,10),'#ffffff',[x,0,z],null,[1,.35,1])}
+      const sm=new T3.Group();sm.position.set(2.3,0,.55);sm.scale.setScalar(.6);sm.rotation.y=-.5;world.add(sm);add(sm,sph(.42,20,14),'#ffffff',[0,.38,0]);add(sm,sph(.3,20,14),'#ffffff',[0,.95,0]);add(sm,new T3.ConeGeometry(.05,.22,8),'#ff8a3d',[0,.95,.36],[H2,0,0]);[-1,1].forEach(sx=>add(sm,sph(.035,8,6),'#222222',[sx*.1,1.03,.26]));add(sm,tor(.25,.06,null,16),'#e53935',[0,.72,0],[H2,0,0])}
+    if(wet){[[1.4,1.4,.42],[-1.6,.9,.34],[.9,-1.9,.38]].forEach(([x,z,r])=>{add(world,cyl(r,r,.01,24),M('#7ea6c8',{r:.15,m:.2}),[x,.006,z]).castShadow=false;for(let k=0;k<2;k++){const m=new T3.Mesh(tor(r*.5,.012,null,24),new T3.MeshBasicMaterial({color:'#e6f2ff',transparent:true}));m.position.set(x,.02,z);m.rotation.x=H2;world.add(m);const ph=rnd();fx.push(dt=>{const s=(t*.7+ph+k*.5)%1;m.scale.setScalar(.2+s*1.6);m.material.opacity=1-s})}})}
+    // sky
+    if(w==='sun'||w==='wind'){const g=new T3.Group();g.position.set(3,4.4,-4);sky.add(g);add(g,sph(.6,24,16),M('#ffd54a',{e:0xffb300}));const halo=add(g,tor(.85,.05,null,40),M('#ffe082',{e:0xffc107}));fx.push(()=>{halo.rotation.z=t*.3;halo.scale.setScalar(1+Math.sin(t*2)*.04)})}
+    const cl={sun:[2,'#ffffff',.25],cloud:[7,'#e6ebf0',.15],wind:[4,'#ffffff',.9],rain:[7,'#aeb8c3',.2],storm:[10,'#717c88',.3],snow:[6,'#eef2f7',.12],dust:[4,'#efe2c0',.1]}[w];
+    for(let i=0;i<cl[0];i++){const g=new T3.Group(),s=rr(.7,1.25);g.position.set(rr(-6,6),w==='storm'?rr(3.2,4.2):rr(3.6,4.9),rr(-6,-3));g.scale.setScalar(s);sky.add(g);
+      [[0,0,0,.6],[.6,-.1,.1,.45],[-.6,-.1,0,.47],[.25,.3,-.1,.45],[-.3,.25,.1,.4]].forEach(p=>{const m=add(g,sph(p[3],16,12),M(cl[1],{r:1}),[p[0],p[1],p[2]]);m.castShadow=false});
+      const v=cl[2]*rr(.7,1.3);fx.push(dt=>{g.position.x+=v*dt;if(g.position.x>7)g.position.x=-7})}
+    if(wet){const heavy=w==='storm',n=heavy?1300:700,pos=new Float32Array(n*6),P=[];for(let i=0;i<n;i++)P.push([rr(-5,5),rr(0,7),rr(-4,4.5)]);
+      const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.BufferAttribute(pos,3));const ln=new T3.LineSegments(geo,new T3.LineBasicMaterial({color:heavy?'#d0dbe6':'#eef5fb',transparent:true,opacity:heavy?.85:.75,fog:false}));ln.frustumCulled=false;sky.add(ln);
+      const v=heavy?13:9,len=heavy?.42:.3,sl=heavy?-1.4:-.5;
+      const step=dt=>{const u=refs.umb;for(let i=0;i<n;i++){const p=P[i];p[1]-=v*dt;p[0]+=sl*dt*.12;let dead=p[1]<0;if(u&&p[1]<u.top&&p[1]>u.top-1){const ang=root.rotation.y,ux=u.x*Math.cos(ang),uz=-u.x*Math.sin(ang);if(Math.hypot(p[0]-ux,p[2]-uz)<u.r)dead=true}if(dead){p[1]=rr(6,7.5);p[0]=rr(-5,5)}const j=i*6;pos[j]=p[0];pos[j+1]=p[1];pos[j+2]=p[2];pos[j+3]=p[0]-sl*len*.12;pos[j+4]=p[1]+len;pos[j+5]=p[2]}geo.attributes.position.needsUpdate=true};
+      step(0);fx.push(dt=>step(RM?0:dt))}
+    if(snowy||w==='dust'){const n=snowy?650:420,pos=new Float32Array(n*3),ph=[];for(let i=0;i<n;i++){pos[i*3]=rr(-5,5);pos[i*3+1]=rr(0,7);pos[i*3+2]=rr(-4,4.5);ph.push(rr(0,6))}
+      const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.BufferAttribute(pos,3));const pts=new T3.Points(geo,new T3.PointsMaterial({map:dotTex(),size:snowy?.14:.07,color:snowy?'#ffffff':'#e9d7a8',transparent:true,depthWrite:false,opacity:snowy?1:.75,fog:false}));pts.frustumCulled=false;sky.add(pts);
+      fx.push(dt=>{if(RM)return;for(let i=0;i<n;i++){const j=i*3;if(snowy){pos[j+1]-=(.55+(ph[i]%1)*.5)*dt;pos[j]+=Math.sin(t+ph[i])*.25*dt;if(pos[j+1]<0){pos[j+1]=7;pos[j]=rr(-5,5)}}else{pos[j]+=Math.sin(t*.3+ph[i])*.08*dt;pos[j+1]+=Math.cos(t*.4+ph[i])*.05*dt}}geo.attributes.position.needsUpdate=true})}
+    if(w==='wind'){for(let i=0;i<26;i++){const m=new T3.Mesh(new T3.PlaneGeometry(.14,.08),M(['#7cc35a','#ff9b42','#e8572e','#ffc24a'][i%4],{ds:true}));m.position.set(rr(-6,6),rr(.3,3.8),rr(-3,3));sky.add(m);const v=rr(2.5,4.2),ph=rr(0,6);fx.push(dt=>{if(RM)return;m.position.x+=v*dt;m.position.y+=Math.sin(t*3+ph)*.6*dt;m.rotation.set(t*3+ph,t*2,t*4);if(m.position.x>6.5)m.position.x=-6.5})}
+      for(let i=0;i<7;i++){const m=new T3.Mesh(tor(.7,.014,Math.PI*.7,24),new T3.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7}));m.position.set(rr(-6,6),rr(.8,3.5),rr(-2,2.5));sky.add(m);const v=rr(3.5,5);fx.push(dt=>{if(RM)return;m.position.x+=v*dt;if(m.position.x>6.5)m.position.x=-6.5})}}
+    if(w==='storm'){let nf=t+3,fl=0;fx.push(dt=>{if(RM)return;if(t>nf){fl=.35;nf=t+4+rnd()*5}if(fl>0){fl-=dt;hemi.intensity=lightBase+(fl>.2||fl<.1&&fl>.05?2.2:0)}else hemi.intensity=lightBase})}
+  }
+
+  function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);const a=w/h;cam.aspect=a;const dist=Math.min(17,Math.max(8.6,8.6/a));cam.position.set(0,2.7,dist);cam.lookAt(0,1.75,0);cam.updateProjectionMatrix()}
+  const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+  let visible=true;const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting});io.observe(stage);
+  // drag
+  let drag=null;
+  stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
+  stage.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;if(!drag.on&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(e.clientY-drag.y)){drag.on=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}}if(drag.on){rotY+=dx*.012;vel=dx*.012;drag.x=e.clientX;drag.y=e.clientY}});
+  const end=()=>{drag=null};stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+  stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){rotY-=.3;e.preventDefault()}if(e.key==='ArrowRight'){rotY+=.3;e.preventDefault()}});
+
+  let blinkAt=2,blink=0,last=performance.now();
+  function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!visible||document.hidden)return;t+=dt;
+    if(!drag||!drag.on){rotY+=vel;vel*=.9}root.rotation.y=rotY;
+    if(!RM){charG.position.y=Math.sin(t*2.2)*.02;if(pop<1){pop=Math.min(1,pop+dt*2.6);charG.scale.setScalar(1+Math.sin(pop*Math.PI)*.09*(1-pop*.5))}else charG.scale.setScalar(1)}
+    if(t>blinkAt){blink=.13;blinkAt=t+2.4+Math.random()*3}blink-=dt;refs.eyes.forEach(e=>e.scale.y=blink>0?.15:1.3);
+    const windy=S.weather==='wind'&&!RM;
+    if(refs.tail)refs.tail.rotation.z=windy?.25+Math.sin(t*7)*.3:.08+Math.sin(t*1.5)*.04;
+    if(refs.hair)refs.hair.rotation.z=windy?Math.sin(t*5)*.05:0;
+    if(wr.tree)wr.tree.rotation.z=windy?Math.sin(t*2.5)*.06:0;
+    fx.forEach(f=>f(dt));R.render(scene,cam)}
+  G3={buildChar,buildWorld};ready=true;
+  buildWorld();buildChar(curFit);requestAnimationFrame(loop);$('#load').remove();
+}
+
+refresh(false);
+if(window.THREE)start3D();else $('#load').textContent='3D를 불러오지 못했어요. 새로고침해 주세요.';
+if(S.loc&&S.live)loadWeather(S.loc);
+if(ready)sig=JSON.stringify([...curFit,S.age,S.style,S.skin,S.hair,S.colors,S.temp>=23]);
+}
+</script>
+</body>
+</html>
