@@ -1,7 +1,7 @@
 // 도시 검색과 실시간 날씨(Open-Meteo)
 import {$} from './util.js';
 import {CITIES,WXN} from './data.js';
-import {S,band,fitsOf,recFit} from './state.js';
+import {S,randomRec,wearRec} from './state.js';
 import {set} from './ui.js';
 import {refresh} from './scene.js';
 
@@ -21,7 +21,7 @@ function seasonOf(lat,month,t){
   let m=lat<0?((month+5)%12)+1:month;
   return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'fall':'winter'}
 function applyLive(dress){const w=S.wx,feel=Math.round(w.feel),temp=Math.max(-10,Math.min(35,feel)),weather=wxKey(w);
-  if(dress){const L=fitsOf(band(temp)).length,h=[...S.loc.n].reduce((a,c)=>a+c.charCodeAt(0),0);S.alt=h%L;S.me.wear=Object.fromEntries(recFit(temp,weather,S.me.style,S.alt));S.sel=null;S.dressed=S.loc.n}  // 도시를 고르면 그 날씨의 추천 코디로 갈아입음
+  if(dress){wearRec(randomRec(temp,weather));S.dressed=S.loc.n}  // 도시를 고르면 그 날씨의 추천 코디로 갈아입음
   set({temp,weather,season:seasonOf(S.loc.lat,+w.time.slice(5,7),w.t),live:true},true)}
 export async function loadWeather(loc,quiet){
   S.loc=loc;lastErr='';busy=!quiet;renderLoc();

@@ -4,36 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘 뭐 입지</title>
-<meta name="claude:search" content="집 안 옷장에서 3D 캐릭터에게 옷을 골라 입히고 밖에 나가 세계 어느 도시든 현재 날씨와 맞는지 확인하는 귀여운 옷차림 도우미. 날씨에 맞으면 기분 좋아하고, 추우면 떨며 입김을, 더우면 헥헥거리며 땀을 흘려요. 캐릭터 이름을 짓고 코디를 3개까지 저장해 여러 명을 한 화면에 세워 비교할 수 있어요. 모자, 목도리, 마스크, 롱패딩, 레인코트, 장화, 우산 등 옷 36가지와 기온별 옷차림 표.">
+<meta name="claude:search" content="집 안 옷장에서 3D 캐릭터에게 옷을 골라 입히고 밖에 나가 세계 어느 도시든 현재 날씨와 맞는지 확인하는 귀여운 옷차림 도우미. 날씨에 맞으면 기분 좋아하고, 추우면 떨며 입김을, 더우면 헥헥거리며 땀을 흘려요. 캐릭터 이름을 짓고 코디를 3개까지 저장해 여러 명을 한 화면에 세워 비교할 수 있어요. 모자, 목도리, 마스크, 롱패딩, 레인코트, 장화, 우산 등 옷과 소품 59가지와 기온별 옷차림 표.">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 3D 에 필요한 파일을 처음부터 한꺼번에 받음 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preload" href="character.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/util.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/weather.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script defer src="js/lib/meshopt_decoder.js"></script>
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
 <div class="wrap">
 <header><h1>오늘 뭐 입지?</h1><p>집에서 옷장을 열어 옷을 고르고, 밖에 나가 날씨와 맞는지 확인해요.</p></header>
 <section class="play">
-  <div class="stage" id="stage" tabindex="0" aria-label="3D 캐릭터. 좌우로 끌거나 방향키로 돌려 볼 수 있어요">
+  <div class="stage" id="stage" tabindex="0" aria-label="3D 캐릭터. 더하기·빼기 키로 확대하고 축소할 수 있어요">
     <canvas id="cv"></canvas>
     <p class="load" id="load">3D 불러오는 중…</p>
     <div class="badge"><b id="bT">우리 집</b><span id="bW"></span></div>
-    <button type="button" class="nav3d" id="nav3d">밖에 나가 보기</button>
-    <button type="button" class="snap3d" id="snap3d" aria-label="지금 화면을 사진으로 저장"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg>사진</button>
-    <p class="hint"><span>좌우로 끌어서 돌려 보기</span></p>
+    <button type="button" class="nav3d" id="nav3d">외출하기</button>
+    <button type="button" class="snap3d" id="snap3d" aria-label="지금 화면 캡쳐"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg>캡쳐</button>
+    <div class="zoom" role="group" aria-label="화면 확대"><button type="button" id="zIn" aria-label="확대">+</button><button type="button" id="zTxt" aria-label="원래 크기로">1x</button><button type="button" id="zOut" aria-label="축소">−</button></div>
   </div>
   <div class="panel">
     <div class="pg" id="homeP">
       <div class="card">
         <h2>내 캐릭터</h2>
         <label class="nm"><span>이름</span><input id="nm" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off"></label>
-        <div class="row"><span>나이</span><div class="seg" id="age"></div></div>
+        <label class="nm"><span>멘트</span><input id="mt" placeholder="하고 싶은 말 (10글자까지)" autocomplete="off"><small id="mtN">0/10</small></label>
+        <div class="row"><span>성별</span><div class="seg" id="sex"></div></div>
+        <div class="row"><span>표정</span><div class="seg" id="face"></div></div>
         <div class="row"><span>피부</span><div class="sws" id="skin"></div></div>
+        <div class="row"><span>머리 모양</span><div class="seg" id="hst"></div></div>
+        <div class="row" id="hlenR"><span>머리 길이</span><div class="seg" id="hlen"></div></div>
+        <div class="row" id="bangR"><span>앞머리</span><div class="seg" id="bang"></div></div>
         <div class="row"><span>머리색</span><div class="sws" id="hair"></div></div>
+        <div class="row" id="blushR"><span>볼터치</span><div class="seg" id="blush"></div></div>
       </div>
       <div class="card">
         <div class="head"><h2>옷장</h2><span class="mode" id="scount"></span></div>
-        <p class="note" style="margin:0 0 10px">지금 입은 모습을 옷장 칸에 넣어 두고, 언제든 꺼내 입거나 사진으로 남길 수 있어요. 두 칸 이상 체크하면 같이 나가서 비교해요.</p>
+        <p class="note" style="margin:0 0 10px">지금 입은 모습을 옷장 칸에 넣어 두고, 언제든 꺼내 입거나 캡쳐로 남길 수 있어요. 두 칸 이상 체크하면 같이 나가서 비교해요.</p>
         <ul class="saves" id="saves"></ul>
         <div class="acts"><button type="button" class="btn" id="cmpB"></button></div>
         <p class="smsg" id="smsg" role="status"></p>
@@ -58,6 +83,8 @@
       <div class="card">
         <h2 id="moodH">기분 어때?</h2>
         <div id="moods"></div>
+        <label class="nm" id="flL"><span>말풍선</span><input id="fl" autocomplete="off" aria-label="머리 위 기분 말풍선에 쓸 말 (9글자까지, 비우면 자동)"><small id="flN">0/9</small></label>
+        <p class="note" id="flH">머리 위 말풍선에 뜰 말을 직접 써 보세요. 이 칸과 집에서 쓰는 멘트를 모두 비워 두면 날씨에 맞춰 자동으로 나와요. 여기에 쓰면 방에서 쓴 멘트 대신 이 말만 보여요.</p>
         <h3>오늘 추천 코디</h3>
         <div class="chips" id="rec"></div>
         <div class="acts"><button type="button" class="btn" id="wearRec">추천대로 갈아입기</button><button type="button" class="btn" id="alt">다른 추천 보기</button></div>
@@ -82,13 +109,9 @@
   <p>줄을 누르면 그 기온으로 바뀌어요. </p>
   <table class="stack" id="tbl"><thead><tr><th>기온</th><th>이런 날</th><th>코디 A</th><th>코디 B</th></tr></thead><tbody></tbody></table>
 </div></section>
-<dialog class="shot" id="shotD"><img id="shotI" alt="저장할 사진"><p id="shotT"></p><div class="acts"><a class="btn" id="shotA" download>파일로 받기</a><button type="button" class="btn" id="shotX">닫기</button></div></dialog>
+<dialog class="shot" id="shotD" aria-labelledby="shotH"><h2 id="shotH">어떤 포즈로 찍을까요?</h2><div id="shotB"></div><div class="poses" id="shotP" role="group" aria-label="포즈 고르기"></div><p id="shotT" role="status"></p><div class="acts"><button type="button" class="btn pri" id="shotS">저장하기</button><button type="button" class="btn" id="shotG">공유하기</button><button type="button" class="btn" id="shotR">다시찍기</button><button type="button" class="btn" id="shotX">나가기</button></div></dialog>
 <p class="toast" id="toast" role="status"></p>
 <footer><div class="wrap">기온 구간은 흔히 쓰는 기온별 옷차림 표를 바탕으로 한 일반적인 기준이에요. 실시간 날씨·미세먼지는 <a href="https://open-meteo.com/">Open-Meteo</a> 자료이고, 옷은 체감 온도 기준으로 골라요. 옷장 칸에 넣은 코디는 이 브라우저에만 남아요.</div></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
-<script type="module" src="js/main.js"></script>
 </body>
 </html>
